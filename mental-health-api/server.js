@@ -13,25 +13,26 @@ app.use(cors({
 
 app.use(express.json());
 
+// 🔹 MySQL connection (SSL removed for local/dev)
 const db = mysql.createPool({
-    host: process.env.DB_HOST,
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-    port: process.env.DB_PORT || 14391, 
-    ssl: { rejectUnauthorized: false },
+    host: process.env.DB_HOST || "localhost",
+    user: process.env.DB_USER || "root",
+    password: process.env.DB_PASSWORD || "",
+    database: process.env.DB_NAME || "mental_health_db",
+    port: process.env.DB_PORT || 3306,
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0
 });
 
-// 1. Test Connection and 2. Auto-Create Table
+// ✅ Test DB connection on startup
 db.getConnection((err, connection) => {
     if (err) {
         console.error("❌ Database connection failed:", err.message);
     } else {
-        console.log("✅ Successfully connected to Aiven MySQL!");
+        console.log("✅ Successfully connected to MySQL database!");
         
+        // Auto-create table if not exists
         const createTableQuery = `
         CREATE TABLE IF NOT EXISTS mood_entries (
             id INT AUTO_INCREMENT PRIMARY KEY,
@@ -49,10 +50,12 @@ db.getConnection((err, connection) => {
     }
 });
 
-// --- NEW VIEW DATA ROUTE ---
-// Visit this URL in your browser to see all entries
+// ----------------------
+// GET all mood entries
+// ----------------------
 app.get('/api/data', (req, res) => {
-    db.query("SELECT * FROM mood_entries ORDER BY created_at DESC", (err, results) => {
+    const sql = "SELECT * FROM mood_entries ORDER BY created_at DESC";
+    db.query(sql, (err, results) => {
         if (err) {
             console.error("Fetch error:", err.message);
             return res.status(500).json({ error: err.message });
@@ -60,11 +63,13 @@ app.get('/api/data', (req, res) => {
         res.json(results);
     });
 });
-// ---------------------------
 
+// ----------------------
+// POST a new mood entry
+// ----------------------
 app.post('/api/mood', (req, res) => {
     const { name, mood } = req.body;
-    
+
     let ai_response = `I understand you're feeling ${mood}, ${name}. `;
     if (mood.toLowerCase().includes('sad')) ai_response += "Try to take a walk or talk to a friend.";
     else if (mood.toLowerCase().includes('happy')) ai_response += "That's great! Keep that positive energy.";
@@ -80,5 +85,10 @@ app.post('/api/mood', (req, res) => {
     });
 });
 
-const PORT = process.env.PORT || 10000;
+// Health check endpoint for system health
+app.get('/health', (req, res) => {
+    res.json({ status: "OK", message: "API running" });
+});
+
+const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));

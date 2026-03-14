@@ -4,7 +4,7 @@
     <div class="input-group">
       <input v-model="name" placeholder="Enter your name" />
       <textarea v-model="mood" placeholder="How are you feeling today?"></textarea>
-      <button @click="handleSubmit" :disabled="loading">
+      <button @click="submitMood" :disabled="loading">
         {{ loading ? 'Sending...' : 'Submit' }}
       </button>
     </div>
@@ -20,7 +20,6 @@
 
 <script setup>
 import { ref } from 'vue';
-import axios from 'axios';
 
 const name = ref('');
 const mood = ref('');
@@ -28,35 +27,52 @@ const aiResponse = ref('');
 const errorMessage = ref('');
 const loading = ref(false);
 
-const handleSubmit = async () => {
+// Backend API URL
+const API_URL = "http://localhost:5000/api/mood";
+
+const submitMood = async () => {
+  console.log("🌟 User clicked submit button");
+  console.log("Name entered:", name.value);
+  console.log("User mood value:", mood.value); // Fixed here
+
   if (!name.value || !mood.value) {
+    console.log("❌ Submission blocked: Name or mood missing");
     errorMessage.value = "Please fill in both fields.";
     return;
   }
 
   loading.value = true;
   errorMessage.value = '';
-  aiResponse.value = ''; // Clear previous response
-  
-  try {
-    // 🌐 Your live Render Backend URL
-    const API_URL = "https://mental-health-backend-api-1.onrender.com/api/mood"; 
+  aiResponse.value = '';
 
-    const response = await axios.post(API_URL, {
-      name: name.value,
-      mood: mood.value
+  try {
+    console.log("🚀 Sending POST request to backend...");
+
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: name.value, mood: mood.value })
     });
 
-    // Check if response has data and set it
-    if (response.data && response.data.ai_response) {
-      aiResponse.value = response.data.ai_response;
+    console.log("API response status:", response.status);
+
+    const data = await response.json();
+    console.log("API response data:", data);
+
+    if (data.ai_response) {
+      aiResponse.value = data.ai_response;
+      console.log("✅ Mood successfully saved and AI responded:", data.ai_response);
+
+      // Clear inputs after successful submission
+      name.value = '';
+      mood.value = '';
     } else {
       aiResponse.value = "The AI is thinking... but didn't give a specific answer. Try again!";
+      console.log("⚠️ AI response missing in backend data.");
     }
-
   } catch (error) {
-    console.error("Connection failed:", error);
-    errorMessage.value = "Error: Could not reach AI Advisor. Check if the backend is awake!";
+    console.error("❌ API request failed:", error);
+    errorMessage.value = "Error: Could not reach backend!";
   } finally {
     loading.value = false;
   }
@@ -65,41 +81,44 @@ const handleSubmit = async () => {
 
 <style scoped>
 .mood-container { 
-  max-width: 400px; 
-  margin: 2rem auto; 
-  padding: 20px;
+  max-width: 450px; 
+  margin: 5rem auto; 
+  padding: 30px;
   text-align: center; 
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  border: 1px solid #eee;
-  border-radius: 15px;
-  box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  border: 1px solid #ccc;
+  border-radius: 20px;
+  box-shadow: 0 8px 16px rgba(0,0,0,0.15);
+  background: linear-gradient(145deg, #f5f7fa, #e4ebf5);
 }
 .input-group { display: flex; flex-direction: column; gap: 15px; }
 input, textarea { 
-  padding: 12px; 
-  border-radius: 8px; 
-  border: 1px solid #ddd; 
+  padding: 14px; 
+  border-radius: 10px; 
+  border: 1px solid #bbb; 
   font-size: 1rem;
+  transition: border-color 0.3s;
 }
-textarea { min-height: 100px; resize: vertical; }
+input:focus, textarea:focus { border-color: #42b983; outline: none; }
+textarea { min-height: 120px; resize: vertical; }
 button { 
-  padding: 12px; 
-  background: #42b983; 
-  color: white; 
+  padding: 14px; 
+  background: #2c3e50; 
+  color: #fff; 
   border: none; 
-  border-radius: 8px;
+  border-radius: 10px;
   cursor: pointer; 
   font-weight: bold;
   transition: background 0.3s;
 }
-button:hover { background: #38a171; }
-button:disabled { background: #ccc; cursor: not-allowed; }
+button:hover { background: #1f2a38; }
+button:disabled { background: #aaa; cursor: not-allowed; }
 .ai-box { 
   margin-top: 25px; 
   padding: 20px; 
-  background: #f0fdf4; 
-  border-radius: 12px; 
-  border-left: 6px solid #42b983; 
+  background: #f0f4f8; 
+  border-radius: 15px; 
+  border-left: 6px solid #2c3e50; 
   text-align: left;
 }
 .ai-box h3 { margin-top: 0; color: #2c3e50; }
